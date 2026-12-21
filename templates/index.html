@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookShare</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>body{background:#eef3f1;color:#14302a}header{background:#14523f;color:#fff}
+.book{background:#fff;border-left:10px solid #e0a81f;height:100%}.book img{width:100%;height:220px;object-fit:contain}</style></head>
+<body><header class="py-4"><div class="container"><h1>BookShare</h1><p class="mb-3">Trade a book you've read for one you haven't.</p>
+<form id="f" class="row g-2">
+<div class="col-md-4"><input class="form-control" name="search" placeholder="Title, author or ISBN" aria-label="Search"></div>
+<div class="col-md-2"><input class="form-control" name="location" placeholder="City" aria-label="City"></div>
+<div class="col-md-2"><select class="form-select" name="condition" aria-label="Condition"><option value="">Any condition</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="acceptable">Acceptable</option></select></div>
+<div class="col-md-2"><select class="form-select" name="ordering" aria-label="Sort"><option value="-created_at">Newest</option><option value="-popularity">Most requested</option></select></div>
+<div class="col-md-2"><button class="btn btn-warning w-100">Search</button></div></form></div></header>
+<main class="container py-4"><p id="msg" role="status"></p><div id="list" class="row g-3"></div>
+<button id="more" class="btn btn-outline-success mt-3" hidden>Show more</button></main>
+<script>
+const $=id=>document.getElementById(id);let next;
+function add(parent,tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+async function load(url,reset){
+  try{const r=await fetch(url);if(!r.ok)throw 0;const d=await r.json();
+    if(reset)$("list").replaceChildren();
+    for(const b of d.results){const c=add(add($("list"),"div","","col-sm-6 col-lg-3"),"article","","book p-3");
+      if(b.cover){const i=add(c,"img");i.src=b.cover;i.alt="Cover of "+b.title}
+      add(c,"h2",b.title,"h5");add(c,"p",b.author);
+      add(c,"p","Condition: "+b.condition.replace("_"," "),"mb-1");
+      add(c,"p","Owner: "+b.owner.username+(b.owner.location?", "+b.owner.location:""),"mb-1");
+      add(c,"strong",b.status)}
+    next=d.next;$("more").hidden=!next;$("msg").textContent=d.count?d.count+" books":"No books match. Try a wider search."
+  }catch{$("msg").textContent="Books couldn't load. Please try again."}}
+$("f").onsubmit=e=>{e.preventDefault();load("/api/books/?"+new URLSearchParams(new FormData(e.target)),true)};
+$("more").onclick=()=>load(next);load("/api/books/",true);
+</script></body></html>
